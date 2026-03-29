@@ -183,7 +183,7 @@ for (const segment of segments) {
 
               <a
                 className="button-solid"
-                href="https://github.com/chenglou/pretext"
+                href="https://github.com/sachinkasana/pretext-demo"
                 rel="noreferrer"
                 target="_blank"
               >

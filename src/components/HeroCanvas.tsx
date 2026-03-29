@@ -757,7 +757,7 @@ export default function HeroCanvas() {
             </a>
             <a
               className="button-ghost"
-              href="https://github.com/chenglou/pretext"
+              href="https://github.com/sachinkasana/pretext-demo"
               rel="noreferrer"
               target="_blank"
             >
