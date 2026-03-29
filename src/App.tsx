@@ -45,7 +45,7 @@ export default function App() {
                 key={card.title}
                 className="surface-panel rounded-[28px] p-7"
               >
-                <div className="h-12 w-12 rounded-2xl bg-[radial-gradient(circle_at_top,rgba(196,117,255,0.55),rgba(95,211,255,0.08))] shadow-[0_20px_60px_rgba(0,0,0,0.3)]" />
+                <div className="h-12 w-12 rounded-2xl bg-[radial-gradient(circle_at_top,rgba(186,150,93,0.48),rgba(94,177,186,0.1))] shadow-[0_20px_60px_rgba(0,0,0,0.3)]" />
                 <h3 className="mt-6 text-xl font-semibold text-white">
                   {card.title}
                 </h3>
@@ -96,7 +96,7 @@ for (const segment of segments) {
 
           <div className="surface-panel relative overflow-hidden rounded-[32px] p-8">
             <div className="absolute -right-12 top-10 h-40 w-40 rounded-full bg-cyan-400/14 blur-3xl" />
-            <div className="absolute -left-12 bottom-12 h-44 w-44 rounded-full bg-fuchsia-500/14 blur-3xl" />
+            <div className="absolute -left-12 bottom-12 h-44 w-44 rounded-full bg-amber-400/12 blur-3xl" />
             <div className="relative">
               <p className="text-sm font-medium uppercase tracking-[0.2em] text-white/52">
                 Visual Model
@@ -169,7 +169,7 @@ for (const segment of segments) {
       <section className="relative px-6 pb-24 pt-8 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-5xl">
           <div className="surface-panel overflow-hidden rounded-[36px] px-8 py-12 sm:px-12 sm:py-16">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(191,126,255,0.18),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(72,214,255,0.14),transparent_34%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(184,142,83,0.16),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(82,178,185,0.14),transparent_34%)]" />
             <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
               <div className="max-w-3xl">
                 <p className="section-kicker">Final Call</p>

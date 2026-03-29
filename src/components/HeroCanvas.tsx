@@ -3,6 +3,7 @@ import { useInView } from "../hooks/useInView";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import {
   ensureFaceTracker,
+  getFaceTrackerVideo,
   subscribeFaceTracker,
   type FaceTrackerSnapshot,
   type FaceTrackerStatus,
@@ -29,6 +30,96 @@ type FaceUiState = {
   status: FaceTrackerStatus;
   message: string;
 };
+
+type HeroPresetId = "editorial" | "poster" | "kinetic";
+
+type HeroPreset = {
+  id: HeroPresetId;
+  label: string;
+  fontScale: number;
+  lineHeightScale: number;
+  widthScale: number;
+  heightScale: number;
+  minSegmentScale: number;
+  pointerScale: number;
+  textColor: string;
+  pointerInner: string;
+  pointerOuter: string;
+  pointerAccentInner: string;
+  pointerAccentOuter: string;
+  ambientAInner: string;
+  ambientAOuter: string;
+  ambientBInner: string;
+  ambientBOuter: string;
+  faceInner: string;
+  faceOuter: string;
+};
+
+const HERO_PRESETS: HeroPreset[] = [
+  {
+    id: "editorial",
+    label: "Editorial",
+    fontScale: 1,
+    lineHeightScale: 1,
+    widthScale: 1,
+    heightScale: 1,
+    minSegmentScale: 1,
+    pointerScale: 1,
+    textColor: "rgba(245, 247, 248, 0.96)",
+    pointerInner: "rgba(80, 170, 184, 0.3)",
+    pointerOuter: "rgba(80, 170, 184, 0)",
+    pointerAccentInner: "rgba(192, 154, 96, 0.16)",
+    pointerAccentOuter: "rgba(192, 154, 96, 0)",
+    ambientAInner: "rgba(51, 112, 148, 0.18)",
+    ambientAOuter: "rgba(51, 112, 148, 0)",
+    ambientBInner: "rgba(78, 170, 184, 0.16)",
+    ambientBOuter: "rgba(78, 170, 184, 0)",
+    faceInner: "rgba(119, 196, 203, 0.2)",
+    faceOuter: "rgba(119, 196, 203, 0)",
+  },
+  {
+    id: "poster",
+    label: "Poster",
+    fontScale: 1.22,
+    lineHeightScale: 1.08,
+    widthScale: 0.88,
+    heightScale: 1.12,
+    minSegmentScale: 0.9,
+    pointerScale: 1.18,
+    textColor: "rgba(255, 245, 234, 0.98)",
+    pointerInner: "rgba(177, 128, 70, 0.34)",
+    pointerOuter: "rgba(177, 128, 70, 0)",
+    pointerAccentInner: "rgba(105, 163, 171, 0.18)",
+    pointerAccentOuter: "rgba(105, 163, 171, 0)",
+    ambientAInner: "rgba(120, 146, 170, 0.16)",
+    ambientAOuter: "rgba(120, 146, 170, 0)",
+    ambientBInner: "rgba(191, 157, 98, 0.15)",
+    ambientBOuter: "rgba(191, 157, 98, 0)",
+    faceInner: "rgba(201, 173, 121, 0.18)",
+    faceOuter: "rgba(201, 173, 121, 0)",
+  },
+  {
+    id: "kinetic",
+    label: "Kinetic",
+    fontScale: 0.94,
+    lineHeightScale: 0.94,
+    widthScale: 1.06,
+    heightScale: 1.14,
+    minSegmentScale: 1.04,
+    pointerScale: 0.94,
+    textColor: "rgba(238, 247, 250, 0.96)",
+    pointerInner: "rgba(67, 167, 176, 0.3)",
+    pointerOuter: "rgba(67, 167, 176, 0)",
+    pointerAccentInner: "rgba(92, 142, 172, 0.16)",
+    pointerAccentOuter: "rgba(92, 142, 172, 0)",
+    ambientAInner: "rgba(81, 171, 178, 0.16)",
+    ambientAOuter: "rgba(81, 171, 178, 0)",
+    ambientBInner: "rgba(72, 116, 153, 0.16)",
+    ambientBOuter: "rgba(72, 116, 153, 0)",
+    faceInner: "rgba(118, 188, 168, 0.18)",
+    faceOuter: "rgba(118, 188, 168, 0)",
+  },
+];
 
 function resizeCanvas(canvas: HTMLCanvasElement) {
   const rect = canvas.getBoundingClientRect();
@@ -72,22 +163,82 @@ function drawOrb(
   ctx.fill();
 }
 
-function getHeroMetrics(width: number, height: number) {
+function drawFacePreview(
+  ctx: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  orb: VisualCircle
+) {
+  const diameter = orb.radius * 2;
+
+  if (diameter < 8 || !video.videoWidth || !video.videoHeight) {
+    return;
+  }
+
+  const sourceSize = Math.min(video.videoWidth, video.videoHeight);
+  const sourceX = (video.videoWidth - sourceSize) / 2;
+  const sourceY = (video.videoHeight - sourceSize) / 2;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(orb.x, orb.y, orb.radius * 0.86, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.translate(orb.x, orb.y);
+  ctx.scale(-1, 1);
+  ctx.drawImage(
+    video,
+    sourceX,
+    sourceY,
+    sourceSize,
+    sourceSize,
+    -diameter / 2,
+    -diameter / 2,
+    diameter,
+    diameter
+  );
+  ctx.restore();
+
+  const ring = ctx.createLinearGradient(
+    orb.x - orb.radius,
+    orb.y - orb.radius,
+    orb.x + orb.radius,
+    orb.y + orb.radius
+  );
+  ring.addColorStop(0, "rgba(255,255,255,0.9)");
+  ring.addColorStop(1, "rgba(86,229,255,0.7)");
+
+  ctx.save();
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = Math.max(2, orb.radius * 0.06);
+  ctx.beginPath();
+  ctx.arc(orb.x, orb.y, orb.radius * 0.86, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function getHeroMetrics(width: number, height: number, preset: HeroPreset) {
   const mobile = width < 640;
   const compact = width < 980;
 
+  const baseFontSize = mobile ? 25 : compact ? 30 : 34;
+  const fontSize = Math.round(baseFontSize * preset.fontScale);
+  const baseLineHeight = mobile ? 37 : compact ? 44 : 50;
+  const baseContentWidth = mobile ? width - 32 : Math.min(width - 96, 980);
+  const baseContentHeight = mobile ? Math.min(height * 0.54, 360) : Math.min(height * 0.62, 470);
+  const baseMinSegmentWidth = mobile ? 86 : compact ? 110 : 132;
+
   return {
-    font: mobile
-      ? '600 25px "Playfair Display"'
-      : compact
-        ? '600 30px "Playfair Display"'
-        : '600 34px "Playfair Display"',
-    lineHeight: mobile ? 37 : compact ? 44 : 50,
-    contentWidth: mobile ? width - 32 : Math.min(width - 96, 980),
-    contentY: mobile ? Math.max(126, height * 0.18) : Math.max(154, height * 0.22),
-    contentHeight: mobile ? Math.min(height * 0.54, 360) : Math.min(height * 0.62, 470),
-    minSegmentWidth: mobile ? 86 : compact ? 110 : 132,
-    pointerRadius: clamp(Math.min(width, height) * (mobile ? 0.1 : 0.12), 58, 126),
+    font: `600 ${fontSize}px "Playfair Display"`,
+    lineHeight: Math.round(baseLineHeight * preset.lineHeightScale),
+    contentWidth: Math.min(width - 24, baseContentWidth * preset.widthScale),
+    contentY: mobile ? Math.max(238, height * 0.29) : Math.max(280, height * 0.34),
+    contentHeight: Math.min(height * 0.54, baseContentHeight * preset.heightScale),
+    minSegmentWidth: baseMinSegmentWidth * preset.minSegmentScale,
+    pointerRadius: clamp(
+      Math.min(width, height) * (mobile ? 0.1 : 0.12) * preset.pointerScale,
+      58,
+      132
+    ),
   };
 }
 
@@ -127,47 +278,6 @@ function pickRecordingMimeType() {
   ];
 
   return candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate)) ?? null;
-}
-
-function createExportCanvas(sourceCanvas: HTMLCanvasElement) {
-  const exportCanvas = document.createElement("canvas");
-  exportCanvas.width = sourceCanvas.width;
-  exportCanvas.height = sourceCanvas.height;
-
-  const ctx = exportCanvas.getContext("2d");
-
-  if (!ctx) {
-    throw new Error("Unable to create export context");
-  }
-
-  const width = exportCanvas.width;
-  const height = exportCanvas.height;
-
-  ctx.drawImage(sourceCanvas, 0, 0);
-
-  const fade = ctx.createLinearGradient(0, height * 0.72, 0, height);
-  fade.addColorStop(0, "rgba(11, 11, 15, 0)");
-  fade.addColorStop(1, "rgba(11, 11, 15, 0.82)");
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, width, height);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-  ctx.font = '700 30px "Playfair Display"';
-  ctx.fillText("Pretext", 48, 62);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
-  ctx.font = '500 18px "Inter"';
-  ctx.fillText("Deterministic layout demo", 48, 92);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.84)";
-  ctx.font = '600 20px "Inter"';
-  ctx.fillText("The future of layout is not CSS.", 48, height - 68);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-  ctx.font = '500 15px "Inter"';
-  ctx.fillText("pretext demo capture", 48, height - 38);
-
-  return exportCanvas;
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -210,15 +320,19 @@ export default function HeroCanvas() {
     message: "Camera off. Enable it to add a face obstacle.",
     face: null,
   });
+  const presetRef = useRef<HeroPreset>(HERO_PRESETS[0]);
+  const pointerInteractedRef = useRef(false);
+  const lastPointerMoveRef = useRef(0);
   const inView = useInView(sectionRef, "-18% 0px -18% 0px");
   const prefersReducedMotion = usePrefersReducedMotion();
   const [cameraRequested, setCameraRequested] = useState(false);
-  const [shareStatus, setShareStatus] = useState("Export a still frame or a short loop.");
+  const [shareStatus, setShareStatus] = useState("Record a short loop from the hero.");
   const [isRecording, setIsRecording] = useState(false);
   const [faceUi, setFaceUi] = useState<FaceUiState>({
     status: "idle",
     message: "Camera off. Enable it to add a face obstacle.",
   });
+  const [activePresetId, setActivePresetId] = useState<HeroPresetId>("editorial");
   const recordingSupported =
     typeof MediaRecorder !== "undefined" &&
     typeof HTMLCanvasElement !== "undefined" &&
@@ -234,11 +348,19 @@ export default function HeroCanvas() {
 
     if (!persist) {
       statusTimeoutRef.current = window.setTimeout(() => {
-        setShareStatus("Export a still frame or a short loop.");
+        setShareStatus("Record a short loop from the hero.");
         statusTimeoutRef.current = null;
       }, 3200);
     }
   };
+
+  useEffect(() => {
+    const nextPreset = HERO_PRESETS.find((preset) => preset.id === activePresetId);
+
+    if (nextPreset) {
+      presetRef.current = nextPreset;
+    }
+  }, [activePresetId]);
 
   useEffect(() => {
     const unsubscribe = subscribeFaceTracker((next) => {
@@ -305,7 +427,10 @@ export default function HeroCanvas() {
       const rect = section.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      const metrics = getHeroMetrics(rect.width, rect.height);
+      const metrics = getHeroMetrics(rect.width, rect.height, presetRef.current);
+
+      pointerInteractedRef.current = true;
+      lastPointerMoveRef.current = performance.now();
 
       pointerTargetRef.current = {
         x,
@@ -328,7 +453,7 @@ export default function HeroCanvas() {
 
     const onPointerLeave = () => {
       const rect = section.getBoundingClientRect();
-      const metrics = getHeroMetrics(rect.width, rect.height);
+      const metrics = getHeroMetrics(rect.width, rect.height, presetRef.current);
 
       pointerTargetRef.current = {
         x: rect.width * 0.76,
@@ -375,8 +500,9 @@ export default function HeroCanvas() {
         return;
       }
 
+      const preset = presetRef.current;
       const { width, height, dpr } = resizeCanvas(canvas);
-      const metrics = getHeroMetrics(width, height);
+      const metrics = getHeroMetrics(width, height, preset);
 
       if (preparedFont !== metrics.font) {
         preparedFont = metrics.font;
@@ -386,7 +512,6 @@ export default function HeroCanvas() {
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
-
       ctx.fillStyle = "#0b0b0f";
       ctx.fillRect(0, 0, width, height);
 
@@ -394,6 +519,18 @@ export default function HeroCanvas() {
       lastFrame = time;
       const motion = prefersReducedMotion ? 1 : delta / 16.67;
       const drift = prefersReducedMotion ? 0 : time * 0.001;
+      const autoIdle = time - lastPointerMoveRef.current > 3600;
+
+      if (!pointerInteractedRef.current || autoIdle) {
+        const arcX = width * (0.52 + Math.sin(drift * 0.62) * 0.22);
+        const arcY = height * (0.46 + Math.cos(drift * 0.48) * 0.14);
+        pointerTargetRef.current = {
+          x: arcX,
+          y: arcY,
+          radius: metrics.pointerRadius * (1 + Math.sin(drift * 0.95) * 0.08),
+        };
+      }
+
       const pointerTarget = pointerTargetRef.current;
       const pointerVisual = pointerVisualRef.current;
 
@@ -438,8 +575,8 @@ export default function HeroCanvas() {
           y: height * 0.2 + Math.cos(drift * 0.42) * 24,
           radius: Math.min(width, height) * 0.28,
         },
-        "rgba(160, 95, 255, 0.18)",
-        "rgba(160, 95, 255, 0)"
+        preset.ambientAInner,
+        preset.ambientAOuter
       );
       drawOrb(
         ctx,
@@ -448,16 +585,10 @@ export default function HeroCanvas() {
           y: height * 0.3 + Math.sin(drift * 0.38) * 42,
           radius: Math.min(width, height) * 0.23,
         },
-        "rgba(72, 214, 255, 0.16)",
-        "rgba(72, 214, 255, 0)"
+        preset.ambientBInner,
+        preset.ambientBOuter
       );
-
-      drawOrb(
-        ctx,
-        pointerVisual,
-        "rgba(198, 115, 255, 0.34)",
-        "rgba(198, 115, 255, 0)"
-      );
+      drawOrb(ctx, pointerVisual, preset.pointerInner, preset.pointerOuter);
       drawOrb(
         ctx,
         {
@@ -465,17 +596,12 @@ export default function HeroCanvas() {
           y: pointerVisual.y - (prefersReducedMotion ? 0 : 8),
           radius: pointerVisual.radius * 0.54,
         },
-        "rgba(255, 116, 192, 0.18)",
-        "rgba(255, 116, 192, 0)"
+        preset.pointerAccentInner,
+        preset.pointerAccentOuter
       );
 
       if (faceVisual.radius > 4) {
-        drawOrb(
-          ctx,
-          faceVisual,
-          "rgba(78, 224, 255, 0.3)",
-          "rgba(78, 224, 255, 0)"
-        );
+        drawOrb(ctx, faceVisual, preset.faceInner, preset.faceOuter);
       }
 
       const contentX = (width - metrics.contentWidth) / 2;
@@ -505,7 +631,7 @@ export default function HeroCanvas() {
       }, obstacles);
 
       ctx.font = metrics.font;
-      ctx.fillStyle = "rgba(249, 247, 255, 0.96)";
+      ctx.fillStyle = preset.textColor;
       ctx.textBaseline = "middle";
       ctx.shadowColor = "rgba(22, 12, 42, 0.4)";
       ctx.shadowBlur = prefersReducedMotion ? 10 : 22;
@@ -524,10 +650,16 @@ export default function HeroCanvas() {
       ctx.stroke();
 
       if (faceVisual.radius > (width < 640 ? 24 : 36)) {
-        ctx.strokeStyle = "rgba(77, 230, 255, 0.34)";
-        ctx.beginPath();
-        ctx.arc(faceVisual.x, faceVisual.y, faceVisual.radius * 0.66, 0, Math.PI * 2);
-        ctx.stroke();
+        const faceVideo = getFaceTrackerVideo();
+
+        if (faceVideo) {
+          drawFacePreview(ctx, faceVideo, faceVisual);
+        } else {
+          ctx.strokeStyle = "rgba(77, 230, 255, 0.34)";
+          ctx.beginPath();
+          ctx.arc(faceVisual.x, faceVisual.y, faceVisual.radius * 0.66, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       const fade = ctx.createLinearGradient(0, height * 0.7, 0, height);
@@ -543,7 +675,10 @@ export default function HeroCanvas() {
         const fps = Math.round((frames * 1000) / elapsed);
 
         if (fpsRef.current) {
-          fpsRef.current.textContent = prefersReducedMotion ? `${fps} FPS · calm` : `${fps} FPS`;
+          const modeLabel = !pointerInteractedRef.current || autoIdle ? "auto" : "live";
+          fpsRef.current.textContent = prefersReducedMotion
+            ? `${fps} FPS · calm`
+            : `${fps} FPS · ${modeLabel}`;
         }
 
         frames = 0;
@@ -576,35 +711,7 @@ export default function HeroCanvas() {
       ? "Camera will start when the hero is back on screen."
       : prefersReducedMotion
         ? "Reduced motion is enabled. The hero stays interactive with calmer transitions."
-        : "Camera adds a second live obstacle to the layout demo.";
-
-  const handleCaptureFrame = async () => {
-    const canvas = canvasRef.current;
-
-    if (!canvas) {
-      showShareStatus("Capture unavailable right now.");
-      return;
-    }
-
-    try {
-      const exportCanvas = createExportCanvas(canvas);
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        exportCanvas.toBlob((nextBlob) => {
-          if (nextBlob) {
-            resolve(nextBlob);
-            return;
-          }
-
-          reject(new Error("Unable to encode image"));
-        }, "image/png");
-      });
-
-      downloadBlob(blob, `pretext-frame-${Date.now()}.png`);
-      showShareStatus("Frame saved as PNG.");
-    } catch {
-      showShareStatus("Frame export failed.");
-    }
-  };
+        : "";
 
   const handleRecordLoop = async () => {
     const canvas = canvasRef.current;
@@ -707,6 +814,7 @@ export default function HeroCanvas() {
       <div className="hero-noise" />
 
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_45%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[280px] bg-[linear-gradient(180deg,rgba(8,12,16,0.9),rgba(8,12,16,0.55),rgba(8,12,16,0))]" />
 
       <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-6 px-6 pb-6 pt-6 sm:px-8 lg:px-12">
         <div className="flex items-start justify-between gap-4">
@@ -767,21 +875,45 @@ export default function HeroCanvas() {
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-md text-sm leading-6 text-white/60">
-            {cameraHelperText}
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {HERO_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                    activePresetId === preset.id
+                      ? "bg-white text-black"
+                      : "surface-panel text-white/78"
+                  }`}
+                  onClick={() => {
+                    setActivePresetId(preset.id);
+                  }}
+                  type="button"
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button
+                className="surface-panel rounded-full px-4 py-2 text-sm font-medium text-white/78"
+                onClick={() => {
+                  pointerInteractedRef.current = false;
+                  lastPointerMoveRef.current = 0;
+                }}
+                type="button"
+              >
+                Replay Demo
+              </button>
+            </div>
+
+            {cameraHelperText ? (
+              <div className="max-w-md text-sm leading-6 text-white/60">
+                {cameraHelperText}
+              </div>
+            ) : null}
           </div>
 
           <div className="pointer-events-auto flex max-w-xl flex-col items-start gap-3 lg:items-end">
             <div className="flex flex-wrap gap-3">
-              <button
-                className="button-ghost"
-                onClick={() => {
-                  void handleCaptureFrame();
-                }}
-                type="button"
-              >
-                Capture Frame
-              </button>
               <button
                 className="button-ghost"
                 disabled={!recordingSupported || isRecording}
@@ -799,7 +931,7 @@ export default function HeroCanvas() {
             >
               {recordingSupported
                 ? shareStatus
-                : "Frame export is available. Loop recording depends on MediaRecorder support."}
+                : "Loop recording depends on MediaRecorder support."}
             </p>
           </div>
         </div>

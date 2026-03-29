@@ -4,10 +4,10 @@
 :root {
   color-scheme: dark;
   --bg: #0b0b0f;
-  --bg-soft: #11111a;
-  --text: #f5f4fb;
-  --muted: #a9a8bc;
-  --panel: rgba(18, 20, 30, 0.7);
+  --bg-soft: #11151c;
+  --text: #f3f6f8;
+  --muted: #98a6b3;
+  --panel: rgba(16, 22, 30, 0.72);
   --border: rgba(255, 255, 255, 0.12);
   --shadow: 0 30px 120px rgba(0, 0, 0, 0.5);
 }
@@ -21,9 +21,9 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(181, 98, 255, 0.18), transparent 28%),
-    radial-gradient(circle at top right, rgba(72, 214, 255, 0.14), transparent 28%),
-    radial-gradient(circle at 50% 120%, rgba(255, 102, 173, 0.12), transparent 34%),
+    radial-gradient(circle at top left, rgba(38, 122, 168, 0.16), transparent 28%),
+    radial-gradient(circle at top right, rgba(82, 178, 185, 0.14), transparent 28%),
+    radial-gradient(circle at 50% 120%, rgba(184, 139, 78, 0.1), transparent 34%),
     linear-gradient(180deg, #0b0b0f 0%, #09090d 46%, #08080c 100%);
   color: var(--text);
   font-family: "Inter", sans-serif;
@@ -44,7 +44,7 @@ body::before {
 }
 
 ::selection {
-  background: rgba(140, 127, 255, 0.32);
+  background: rgba(91, 164, 194, 0.28);
 }
 
 .font-display {
@@ -106,15 +106,15 @@ body::before {
 .button-solid {
   color: #0b0b0f;
   background:
-    linear-gradient(135deg, rgba(195, 121, 255, 1), rgba(86, 214, 255, 1));
+    linear-gradient(135deg, rgba(191, 153, 92, 1), rgba(88, 180, 186, 1));
   box-shadow:
-    0 18px 60px rgba(127, 105, 255, 0.22),
+    0 18px 60px rgba(88, 180, 186, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .button-solid:hover {
   box-shadow:
-    0 20px 70px rgba(127, 105, 255, 0.34),
+    0 20px 70px rgba(88, 180, 186, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 

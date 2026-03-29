@@ -350,6 +350,10 @@ export function subscribeFaceTracker(listener: Listener) {
   };
 }
 
+export function getFaceTrackerVideo() {
+  return video;
+}
+
 export function disposeFaceTracker() {
   if (loopHandle !== null) {
     window.clearTimeout(loopHandle);
